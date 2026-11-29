@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+from pathlib import Path
 from typing import Mapping, Sequence
 
 from .benchmark.adjudicate import cmd_adjudicate
@@ -15,7 +16,7 @@ from .benchmark.miner import cmd_setup
 from .benchmark.panel import cmd_panel
 from .benchmark.passes import cmd_add_pass, cmd_make_pass
 from .core.errors import CadreError, UsageError
-from .core.paths import CadreEnv
+from .core.paths import CadreEnv, resolve_cadre_root
 from .engine.ledger import cmd_ledger
 from .engine.review import cmd_review
 from .engine.settle import cmd_settle
@@ -181,13 +182,22 @@ Environment:
 """
 
 
+def _helper_root(env: Mapping[str, str]) -> Path:
+    return Path(env.get("CADRE_ROOT") or resolve_cadre_root()).resolve()
+
+
 def _run_helper_script(
-    cadre_env: CadreEnv,
+    root: Path,
     script_name: str,
     rest: Sequence[str],
     env: Mapping[str, str],
 ) -> int:
-    script = cadre_env.root / "lib" / script_name
+    script = root / "lib" / script_name
+    if not script.is_file():
+        raise UsageError(
+            f"helper script not found: {script} "
+            "(requires an editable install `pip install -e .` or CADRE_ROOT pointing to a Cadre checkout)"
+        )
     proc = subprocess.run(
         [sys.executable, "-B", str(script), *rest],
         env=dict(env),
@@ -207,6 +217,10 @@ def dispatch_cli(
         return 0
     cmd, rest = argv[0], list(argv[1:])
     e = os.environ if env is None else env
+    if cmd == "contract-snapshot":
+        return _run_helper_script(_helper_root(e), "contract-snapshot.py", rest, e)
+    if cmd == "export-evidence":
+        return _run_helper_script(_helper_root(e), "export-evidence.py", rest, e)
     cadre_env = CadreEnv.from_env(e)
 
     if cmd == "passes":
@@ -249,10 +263,6 @@ def dispatch_cli(
         return cmd_review(cadre_env, rest, env=e)
     if cmd == "settle":
         return cmd_settle(cadre_env, rest, env=e)
-    if cmd == "contract-snapshot":
-        return _run_helper_script(cadre_env, "contract-snapshot.py", rest, e)
-    if cmd == "export-evidence":
-        return _run_helper_script(cadre_env, "export-evidence.py", rest, e)
     raise UsageError(f"unknown command '{cmd}'")
 
 

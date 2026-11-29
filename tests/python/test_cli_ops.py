@@ -248,17 +248,28 @@ class TestOpsCommands(unittest.TestCase):
         self.assertIn("unknown command 'no-such-cmd'", err)
         self.assertIn("Code Review Cadre:", out)
 
-        # Both standalone helper scripts route through cadre.cli as well as bin/cadre.
+        # Both standalone helper scripts route through cadre.cli without needing
+        # HOME / CADRE_HOME / CADRE_WORK state paths.
+        stateless_env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(ROOT / "lib")}
         for cmd in ("contract-snapshot", "export-evidence"):
             proc = subprocess.run(
                 [sys.executable, "-B", "-m", "cadre.cli", cmd, "--help"],
-                env={**self.env, "PYTHONPATH": str(ROOT / "lib")},
+                env=stateless_env,
                 capture_output=True,
                 text=True,
                 check=False,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn("usage:", proc.stdout.lower())
+
+        # Missing helper script (e.g. non-editable install without CADRE_ROOT)
+        # fails with a clear UsageError instead of a raw python3 file error.
+        empty_root = self.tmp / "empty-root"
+        empty_root.mkdir()
+        with self.assertRaises(UsageError) as ctx:
+            dispatch_cli(["contract-snapshot", "--help"], env={"CADRE_ROOT": str(empty_root)})
+        self.assertIn("helper script not found", str(ctx.exception))
+        self.assertIn("CADRE_ROOT", str(ctx.exception))
 
 
 if __name__ == "__main__":
