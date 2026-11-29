@@ -73,20 +73,24 @@ coverage_scan() {
   eval "$_out"
 }
 
-run_gauntlet() {
-  local _has_go=0
+run_gauntlet() (
+  _has_go=0
   if declare -F grade_one >/dev/null 2>&1; then
     _has_go=1
     export -f grade_one key_is_clean _py
     export _PY_BRIDGE UNUSABLE
-    # Export fixture helper functions/vars if defined by caller.
+    # Export fixture helper functions/vars inside a subshell so temporary
+    # command-prefix vars (e.g. `MISSES=1 grade`) never get promoted to
+    # permanent globals in the caller's shell (Bash 5.2 behavior).
     for _fn in runfile gradefile; do
       declare -F "$_fn" >/dev/null 2>&1 && export -f "$_fn"
     done
-    export TMP MISSES SPLIT OUTAGE DRIFT_KEY JUDGE_SAYS HITS 2>/dev/null || true
+    for _v in TMP MISSES SPLIT OUTAGE DRIFT_KEY JUDGE_SAYS HITS; do
+      [ -v "$_v" ] && export "$_v"
+    done
   fi
   CADRE_TEST_GRADE_ONE="$_has_go" \
     CADRE_TEST_SELECTION="${table_selection:-all-runs}" \
     CADRE_TEST_FREEZE="${table_freeze:-0}" \
     _py run_gauntlet "$@"
-}
+)

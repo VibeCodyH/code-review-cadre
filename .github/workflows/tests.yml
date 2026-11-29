@@ -24,6 +24,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git jq python3 bubblewrap
+          # Ubuntu 24.04 restricts unprivileged user namespaces via AppArmor by
+          # default, which blocks evals/review-v1's /usr/bin/bwrap isolation tests.
+          if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          /usr/bin/bwrap --bind / / --tmpfs /tmp --dev /dev -- /bin/true
       - uses: actions/setup-node@v4
         with:
           node-version: 24
