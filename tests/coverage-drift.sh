@@ -3,7 +3,7 @@
 set -uo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 export CADRE_ROOT="$ROOT"
-. "$ROOT/lib/grade.sh"
+. "$ROOT/tests/lib/py-helpers.sh"
 TMP=$(mktemp -d) || exit 1
 trap 'rm -rf "$TMP"' EXIT
 PASS=0 FAIL=0
@@ -93,8 +93,7 @@ check test "$ANCHOR_CHECKED" -eq 0
 # independently of context expansion in Git, including a deletion at EOF.
 printf 'src/deleted.ts:50 src/deleted.ts:1\n' > "$TMP/review"
 OUT=$(CADRE_ANCHOR_PATH=src/deleted.ts CADRE_ANCHOR_BASENAME=deleted.ts \
-      CADRE_ANCHOR_PATCH='@@ -50 +0,0 @@' awk -v unique=1 -v oldlen=60 -v newlen=0 \
-        -f "$ROOT/lib/anchor-scan.awk" "$TMP/review")
+      CADRE_ANCHOR_PATCH='@@ -50 +0,0 @@' _py anchor_scan_patch "$TMP/review" 1 60 0)
 check test "$OUT" = $'2\t1\t0\tsrc/deleted.ts:1\t-'
 
 # Panel means per-run ratios, not pooled files, and keeps observations separate.
@@ -144,7 +143,6 @@ check test "$(grep -c '99%\|100%' <<< "$OUT")" -eq 0
 # Exercise the real grade report path with deterministic judges. No reviewer
 # runs, no provider calls; drift must remain advisory even at a 100% hit rate.
 export CADRE_HOME="$TMP/grade-home" CADRE_WORK="$TMP/work" CADRE_JUDGE='j1,j2'
-. "$ROOT/lib/common.sh"
 mkdir -p "$CADRE_HOME/alpha"
 PASSES="$CADRE_HOME/passes.conf"
 printf 'alpha|%s|%s|%s|key.md\n' "$SHA" "$repo" "$BASE" > "$PASSES"

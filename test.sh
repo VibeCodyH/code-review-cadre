@@ -7,6 +7,26 @@ test_dir=${CADRE_TEST_DIR:-tests}
 tests=("$test_dir"/*.sh)
 discovered=${#tests[@]}
 scratch=''
+pids=()
+
+NODE_BIN=$(command -v node 2>/dev/null || true)
+
+jobs=${CADRE_TEST_JOBS:-}
+if [[ -z "$jobs" ]]; then
+  jobs=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+  if (( jobs > 8 )); then jobs=8; fi
+fi
+if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+  printf 'ERROR: CADRE_TEST_JOBS must be a positive integer (got: %s)\n' "$jobs" >&2
+  exit 2
+fi
+
+cleanup_children() {
+  local pid
+  for pid in "${pids[@]}"; do
+    kill "$pid" 2>/dev/null || true
+  done
+}
 
 finish() {
   local status=$? run=0 passed=0 failed=0 index rc
@@ -46,10 +66,23 @@ finish() {
   exit "$status"
 }
 trap finish EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'cleanup_children; exit 130' INT
+trap 'cleanup_children; exit 143' TERM
 scratch=$(mktemp -d) || exit 1
 
+run_one_test() {
+  local index="$1" test_file="$2" rc
+  mkdir "$scratch/$index.home" || exit 1
+  env -i HOME="$scratch/$index.home" PATH=/usr/bin:/bin LC_ALL=C.UTF-8 \
+    CADRE_RETRY_WAIT=0 CADRE_NODE="$NODE_BIN" \
+    bash "$test_file" > "$scratch/$index.log" 2>&1
+  rc=$?
+  # No receipt exists until the child has returned an exit status.
+  printf '%s\n' "$rc" > "$scratch/$index.status" || exit 1
+}
+
+lint_reasons=()
+active=0
 for index in "${!tests[@]}"; do
   test_file=${tests[$index]}
   if [[ ! -f "$test_file" || ! -r "$test_file" ]]; then
@@ -67,19 +100,36 @@ for index in "${!tests[@]}"; do
   if ! awk 'NR > 15 { exit } /^[[:space:]]*set[[:space:]]+[^#]*-[A-Za-z]*e[A-Za-z]*/ { found = 1; exit } END { exit !found }' "$test_file" \
      && [[ "$last_line" != '[ "$FAIL" -eq 0 ]' ]]; then
     reason="no set -e in the first 15 lines, and the last line is not [ \"\$FAIL\" -eq 0 ] (got: $last_line)"
-    printf 'FAIL %s (no exit contract: %s)\n' "$test_file" "$reason"
+    lint_reasons[$index]="$reason"
     printf '1\n' > "$scratch/$index.status" || exit 1
     printf 'no exit contract: %s\n' "$reason" > "$scratch/$index.log" || exit 1
     continue
   fi
-  mkdir "$scratch/$index.home" || exit 1
-  exec 3> "$scratch/$index.log" || exit 1
-  env -i HOME="$scratch/$index.home" PATH=/usr/bin:/bin LC_ALL=C.UTF-8 CADRE_RETRY_WAIT=0 \
-    bash "$test_file" >&3 2>&1
-  rc=$?
-  exec 3>&-
-  # No receipt exists until the child has returned an exit status.
-  printf '%s\n' "$rc" > "$scratch/$index.status" || exit 1
+  if (( jobs <= 1 )); then
+    run_one_test "$index" "$test_file"
+  else
+    while (( active >= jobs )); do
+      wait -n 2>/dev/null || true
+      active=$((active - 1))
+    done
+    run_one_test "$index" "$test_file" &
+    pids+=("$!")
+    active=$((active + 1))
+  fi
+done
+
+if (( ${#pids[@]} > 0 )); then
+  wait "${pids[@]}" 2>/dev/null || true
+fi
+
+for index in "${!tests[@]}"; do
+  test_file=${tests[$index]}
+  if [[ -n "${lint_reasons[$index]:-}" ]]; then
+    printf 'FAIL %s (no exit contract: %s)\n' "$test_file" "${lint_reasons[$index]}"
+    continue
+  fi
+  [[ -f "$scratch/$index.status" ]] || continue
+  read -r rc < "$scratch/$index.status" || continue
   if [[ "$rc" == 0 ]]; then
     printf 'PASS %s\n' "$test_file"
   else

@@ -25,8 +25,13 @@ Edit the stub. It has two required functions, and two optional:
 - `notes_mycli()`, one paragraph, printed by `cadre agents`. Write **measured**
   quirks here, not the vendor's description. This file is where the next person
   finds out that a flag silently no-ops.
-- `run_mycli()`. `$dir`, `$mode` (`ro`/`rw`), `$model`, `$prompt` and `$TIMEOUT`
-  are in scope. Print the agent's **final text** on stdout and nothing else.
+- `run_mycli()`. `$dir`, `$mode` (`ro`/`rw`), `$model`, `$prompt`,
+  `$prompt_file`, and `$TIMEOUT` are in scope. Prefer reading from
+  `"$prompt_file"` (e.g., `< "$prompt_file"`) instead of piping
+  `printf '%s' "$prompt" | ...`, which can trigger `SIGPIPE` on large prompts
+  when a CLI exits early. Print the agent's **final text** on stdout and
+  nothing else. `agentcall --inspect [spec ...]` exposes your adapter's
+  declared capabilities and install status as JSON for the Python core.
 - `cannot_mycli()` (optional). Machine-checkable incapability declarations.
   Print one tag per line. Undeclared means unrestricted: **a missed declaration
   wastes a paid call, it does not lose a review.** Loose is safe here. Dispatch
@@ -44,8 +49,8 @@ Edit the stub. It has two required functions, and two optional:
   | `prompt:security-audit` | the brief is a security-audit-shaped prompt (not mere "security" in a priority list) |
 
   Model-level quirks that are not CLI-level (today: `cerebras/*` cannot be a
-  reviewer) live in `model_cannot` in `lib/common.sh` so every adapter that
-  reaches that model inherits them. See `cadre preflight` for the table.
+  reviewer) live in `model_cannot` in `lib/cadre/core/agent.py` so every adapter
+  that reaches that model inherits them. See `cadre preflight` for the table.
 - `alive_mycli()` (optional). A liveness probe: does the provider serve
   `$model` at all? Print one line, `alive`, `dead: <why>`, or
   `unknown: <why>`. `$model` is in scope, and `$TIMEOUT` is

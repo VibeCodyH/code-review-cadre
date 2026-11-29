@@ -45,9 +45,9 @@ cp "$ROOT/agents.d/pireview.sh" "$T/repo/agents.d/"
 for f in cli.mjs review.mjs package.json package-lock.json; do
   cp "$ROOT/integrations/pi-review/$f" "$T/repo/integrations/pi-review/$f"
 done
-first=$(CADRE_ROOT="$T/repo" CADRE_HOME="$T/home" bash -c 'source "$1/lib/common.sh"; adapter_sha pireview' _ "$ROOT")
+first=$(CADRE_ROOT="$T/repo" CADRE_HOME="$T/home" bash -c 'source "$1/tests/lib/py-helpers.sh"; adapter_sha pireview' _ "$ROOT")
 echo '// changed execution behavior' >> "$T/repo/integrations/pi-review/review.mjs"
-second=$(CADRE_ROOT="$T/repo" CADRE_HOME="$T/home" bash -c 'source "$1/lib/common.sh"; adapter_sha pireview' _ "$ROOT")
+second=$(CADRE_ROOT="$T/repo" CADRE_HOME="$T/home" bash -c 'source "$1/tests/lib/py-helpers.sh"; adapter_sha pireview' _ "$ROOT")
 [ -n "$first" ]; [ -n "$second" ]; [ "$first" != "$second" ]
 echo 'ok SDK source participates in adapter fingerprint'
 

@@ -41,7 +41,6 @@ run_opencode() {
     _run timeout -k 30 "$TIMEOUT" opencode run --dir "$dir" "${om[@]}" --auto
     return 0
   fi
-  printf '%s' "$prompt" \
-    | timeout -k 30 "$TIMEOUT" opencode run --dir "$dir" "${om[@]}" --auto 2>&1 \
+  timeout -k 30 "$TIMEOUT" opencode run --dir "$dir" "${om[@]}" --auto < "$prompt_file" 2>&1 \
     | sed -e "s/${esc}\[[0-9;?]*[a-zA-Z]//g" -e '1,5{' -e '/^> build · /d' -e '}'
 }

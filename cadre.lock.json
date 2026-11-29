@@ -4,34 +4,34 @@
       "computedHash": "6b16721e647ffe02d0afb7df3bc502831976b7463e26bfb56f627966c4d098ee"
     },
     "root:agents.d/claude.sh": {
-      "computedHash": "5ca843e0c8a167f0db3abef01d8d6f49e20e2c58f9fc97d6400c2ac61265370a"
+      "computedHash": "5ca64a24dc26ec041752064690db6e0fad3bcdf0ea855124d0dd493d353959c4"
     },
     "root:agents.d/claudecr.sh": {
       "computedHash": "d6f2e2263b139cecf5e5b48ed8d11db4fc0e81644c6dee62fb6b7b7b87a7a0ae"
     },
     "root:agents.d/coderabbit.sh": {
-      "computedHash": "d8cca34c1a58322ee778594d9e592a24b51d3d85bb1a8aa96aac5c9c83566d33"
+      "computedHash": "9d9408fc24d8f914bddf23d00e3fc4aab3a72dec830a0f6c9da4d9ba3c4169c4"
     },
     "root:agents.d/codex.sh": {
-      "computedHash": "b2f9aaafdb0ec070763d3c3fd2a7b96561e76d2a349d8ea5591a9671c6b38520"
+      "computedHash": "89bcc69f65325ea62f703379f51278af8b94ec9565e801c05fc93a5e3692da57"
     },
     "root:agents.d/copilot.sh": {
       "computedHash": "5683bf5c9fa2fa8c548b78c65f251795dbecfaa67a3df4d0ab7e9081b89a4bb4"
     },
     "root:agents.d/cursor.sh": {
-      "computedHash": "669269c1a3bedf4ecdeaea3191a23a96bbdc108a7475f46298b57235bb0f12a9"
+      "computedHash": "5aec8de75b42083950acdde49c523d8348cccc559d4c2747e28389783900bc15"
     },
     "root:agents.d/devin.sh": {
       "computedHash": "56f97a63629ce16c7e2ecc00ea159263e9306f5865201ec6e5fda553370150f4"
     },
     "root:agents.d/dsh.sh": {
-      "computedHash": "4c71822d790aec9930c178311143040fe91b9a6952e514399d085b9324028191"
+      "computedHash": "cc11e848b86b1d94703e0c477f79f1ce1cf18b80bcee97cb4834f14e4c5b5746"
     },
     "root:agents.d/grok.sh": {
-      "computedHash": "91d754716c5a1b300ad2dee00a0916747bda3396a27d90ce33b403f33374d652"
+      "computedHash": "639f6bbc9e6adb896f82c9f4cd5500b984161ece44aff319be20e80d930e7611"
     },
     "root:agents.d/kilo.sh": {
-      "computedHash": "04c351170d6c488f16b5c0ba2fee78993d9cf8a2418ccf5e253c8b722d5a4db7"
+      "computedHash": "1b27bd99c0400903f3190c20e6e6baff2ff66c47149ea4bb850a7af6c7675f9f"
     },
     "root:agents.d/kimi.sh": {
       "computedHash": "d3132daa312b17c91c3dd199120bbab859438062b6c065bbc2ae57c2bf6e4e8c"
@@ -40,22 +40,22 @@
       "computedHash": "4a7468dc458ae2d6e7f77cbccb07459294649f6ac709b9f81aadd6f3c5ba1621"
     },
     "root:agents.d/muse.sh": {
-      "computedHash": "c8c662ec5441c451ca18c16ec04fc42eee9d9a49b1d0880d7ff07f19ba3297b4"
+      "computedHash": "af02363a9cacb4f0f426ef51ce32b65c442379afa814fa542349cec7d1c5097f"
     },
     "root:agents.d/ollama.sh": {
-      "computedHash": "3a1112c7e4787d5b390ac2879dc3d39b1ba5c737ecf5f3e726040a241434785f"
+      "computedHash": "4ef12366349fbb5010fc948ef3017e24dbfb5d2553a3c4aaf538e10cdd31d34b"
     },
     "root:agents.d/opencode.sh": {
-      "computedHash": "a9efb7611b40679a7553c1d1cb7fa7cbe59e7995f61381959400e97c33570f9e"
+      "computedHash": "e8b5da8c77e8bbdba52c8442055bf9a85f595700a756afa816925da59fffb3ce"
     },
     "root:agents.d/pi.sh": {
       "computedHash": "ddb4c664fd34100644e7e85f46adda67f66e7fa1e1333e7b0ab073212095a173"
     },
     "root:agents.d/pireview.sh": {
-      "computedHash": "d323f26cb7bae42e74bb8ed65f4dfcd8b222e19a5d6df598bdbbaea8192ed991"
+      "computedHash": "a50425d40f223bb8d95983689dd22874d1a811147d0fa95b296d268a1bd3d994"
     },
     "root:agents.d/qwen.sh": {
-      "computedHash": "ff1acca8316430a4593333428e574445a91f8e65416ed5269acecad47d3cec03"
+      "computedHash": "34e34b1f6b8f79f95826726a5e6d5c31278451cedcf3f431efc2e52a0c2c96d2"
     },
     "root:agents.d/vibe.sh": {
       "computedHash": "ee5f0bffe01776b7dc913e7559f99360acaffc82c31e4cf45b4b5a3d4f642560"

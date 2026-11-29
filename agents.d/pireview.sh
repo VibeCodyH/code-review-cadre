@@ -37,9 +37,9 @@ run_pireview() {
   out="$run/review"
   # Keep bookkeeping paths out of the model's environment. Same uid is not isolation.
   export -n CADRE_PI_REVIEW_ARTIFACTS 2>/dev/null || true
-  printf '%s' "$prompt" | PI_OFFLINE=1 PI_TELEMETRY=0 \
+  PI_OFFLINE=1 PI_TELEMETRY=0 \
     timeout -k 5 "$((TIMEOUT + 10))" node "$script" --cwd "$dir" --model "$model" \
-      --out "$out" --thinking "${CADRE_PI_THINKING:-off}" --timeout "$TIMEOUT" > "$run/stdout.txt" 2> "$run/stderr.txt"
+      --out "$out" --thinking "${CADRE_PI_THINKING:-off}" --timeout "$TIMEOUT" < "$prompt_file" > "$run/stdout.txt" 2> "$run/stderr.txt"
   rc=$?
   state=$(jq -r '.status // empty' "$out/result.json" 2>/dev/null) || state=""
   note="pi-review artifacts: $out"

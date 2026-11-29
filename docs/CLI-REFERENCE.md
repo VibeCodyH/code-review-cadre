@@ -18,7 +18,7 @@ last known good against.
 
 Versions captured **2026-07-26** on the machine cadre was built on. `agentcall
 --installed` reported all 13 adapters installed, and `$CADRE_HOME/agents.d/`
-(`~/.local/state/cadre/agents.d/` here, per `lib/common.sh:18`) did not exist, so
+(`~/.local/state/cadre/agents.d/` here, per `lib/cadre/core/paths.py`) did not exist, so
 every row below is a shipped adapter with no local override in front of it.
 
 ## Mining verification
@@ -122,7 +122,7 @@ project rosters only select seats and gate them on the diff.
 ## Capability preflight
 
 Adapters may declare what they **cannot** do via optional `cannot_<agent>()`
-(and model-level quirks via `model_cannot` in `lib/common.sh`). Dispatch checks
+(and model-level quirks via `model_cannot` in `lib/cadre/core/agent.py`). Dispatch checks
 every seat before spending tokens and skips a doomed one with the declaration
 named in the report and `slots.tsv`. Undeclared = unrestricted — a missed
 declaration wastes a paid call, it does not lose a review. See

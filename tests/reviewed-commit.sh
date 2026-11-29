@@ -131,8 +131,7 @@ has 'K1' "$TMP/b.txt"
 has 'HIT' "$TMP/b.txt"
 
 # ---- 6. the shapes a pass record can take, read straight --------------------
-. "$ROOT/lib/common.sh"
-. "$ROOT/lib/grade.sh"
+. "$ROOT/tests/lib/py-helpers.sh"
 LOG="$TMP/shapes.jsonl"
 rec() { # <slug> <run> [target_sha]
   if [ $# -ge 3 ]; then

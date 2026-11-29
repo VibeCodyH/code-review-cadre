@@ -2,7 +2,7 @@
 
 Claims about what the harness protects, each backed by a test that fails if
 the claim stops being true. To verify one, grep the quoted name in
-`tests/review-smoke.sh`, `tests/engine-seam.sh`, `tests/grading-confounds.sh`,
+`tests/smoke-*.sh`, `tests/engine-seam.sh`, `tests/grading-confounds.sh`,
 `tests/cost-first.sh`, `tests/key-two-sided.sh`, `tests/panel-accounting.sh`
 or `tests/byte-identity.sh` and run that suite. Anything backed only by a
 design description belongs under non-goals instead — naming what this does NOT
@@ -16,7 +16,7 @@ claim here cites a test.
 
 **1. A checkout handed to reviewers carries no credential-shaped files.**
 Several adapters run their CLI with full tool approval, so the checkout is
-the blast radius. `secrets_preflight` (lib/common.sh) refuses the run: exit 3,
+the blast radius. `secrets_preflight` (`lib/cadre/core/git_ops.py`) refuses the run: exit 3,
 fail closed, an unreadable directory is a refusal rather than a pass. Four
 config files that usually carry no secret (`.npmrc`, `.netrc`, `.pypirc`,
 `.dockercfg`) are gated on content instead of name, so a one-line
@@ -65,11 +65,12 @@ Tests: "docs say the adapter wins", "preflight claim corrected", "but still
 says what it misses".
 
 **7. A reviewer is scored on what it wrote, not on what survived the merge.**
-`claims[]` in `findings.json` is extracted from each reviewer's own file by
-grep, with no model in the path. The merge is lossy on purpose — it truncates
-an over-long review to fit the synthesizer's budget and leaves a dead reviewer
-out entirely — so a projection built from the synthesis would mark a reviewer
-as having missed a bug it actually reported.
+`claims[]` in `findings.json` is extracted deterministically from each
+reviewer's own file on disk (`lib/cadre/engine/claims.py`), with no model in the
+path. The merge is lossy on purpose -- it truncates an over-long review to fit
+the synthesizer's budget and leaves a dead reviewer out entirely -- so a
+projection built from the synthesis would mark a reviewer as having missed a
+bug it actually reported.
 Tests: "cap: the finding is NOT in the merge", "cap: but it IS claimed".
 
 **8. Nothing downstream of the reviewers can write to the graded layer.**
@@ -97,18 +98,19 @@ Tests: "gt: the gated seat is in the panel", "gt: it is skipped, NOT absent",
 "gt: the roster size is honest".
 
 **11. One stray byte cannot empty a reviewer's claims.** A NUL byte anywhere in
-a review makes grep treat the file as binary and collapse its whole output to a
-diagnostic on stderr. Without `-a` on the extraction grep, every finding in that
-review vanishes and the reviewer scores as having found nothing — silently, with
-no diagnostic in the pipeline.
+a review makes `grep` treat the file as binary and collapse its whole output to
+a diagnostic on stderr. In the Python engine, `extract_severity_lines`
+(`lib/cadre/core/classify.py`) reads raw bytes and decodes UTF-8 with
+`errors="replace"`, so stray NUL or non-UTF-8 bytes never drop surrounding
+findings or silently score a reviewer as having found nothing.
 Tests: "by: without -a the whole review is suppressed", "by: the pre-existing
 claims survive", "by: the finding after the bad byte is claimed".
 
 **12. A published number names the inputs that produced it.** Every row of
 `slots.tsv` and every `complete` record carries a content hash for the rendered
 prompt, for the adapter code that ran, and for the harness files that shape a
-review (`bin/agentcall`, `lib/common.sh`, `lib/run-review.sh`,
-`lib/run-pass.sh`, `lib/grade.sh`, `lib/input-lock.py`, `lib/prompts/*`). `prompt_bytes` was a size,
+review (`bin/agentcall`, `lib/input-lock.py`, `lib/cadre/**/*.py`,
+`lib/prompts/**/*.md`; excluding `bin/cadre`). `prompt_bytes` was a size,
 so two prompts of equal length were one row; `CADRE_PROMPT_FILE` replaces the
 brief wholesale, which made the highest-leverage input the least described.
 
