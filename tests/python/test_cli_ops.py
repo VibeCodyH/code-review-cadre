@@ -233,6 +233,33 @@ class TestOpsCommands(unittest.TestCase):
         self.assertIn("opencode:cerebras/qwen3", proc.stdout)
         self.assertIn("role:reviewer", proc.stdout)
 
+    def test_help_and_helper_commands_work_via_python_entrypoint(self) -> None:
+        from cadre.cli import main as cli_main
+
+        for argv in ([], ["-h"], ["--help"]):
+            rc, out, err = _capture(cli_main, argv)
+            self.assertEqual(rc, 0, err)
+            self.assertIn("Code Review Cadre:", out)
+            self.assertIn("cadre contract-snapshot", out)
+            self.assertIn("cadre export-evidence", out)
+
+        rc, out, err = _capture(cli_main, ["no-such-cmd"])
+        self.assertEqual(rc, 2)
+        self.assertIn("unknown command 'no-such-cmd'", err)
+        self.assertIn("Code Review Cadre:", out)
+
+        # Both standalone helper scripts route through cadre.cli as well as bin/cadre.
+        for cmd in ("contract-snapshot", "export-evidence"):
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", "cadre.cli", cmd, "--help"],
+                env={**self.env, "PYTHONPATH": str(ROOT / "lib")},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("usage:", proc.stdout.lower())
+
 
 if __name__ == "__main__":
     unittest.main()
