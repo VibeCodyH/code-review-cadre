@@ -83,8 +83,9 @@ about which model reviews *better* needs that path, not this file.
   listed under two models is one seat measured twice, and `cadre receipts` says
   so rather than adding the rows. Not a schema bump: `v` marks a change to what
   a column *means*, and no existing column moved.
-- **source** — `recorded` (written live by `run-review.sh`, with status and
-  timing measured and prompt size present on new rows) or `reconstructed`
+- **source** — `recorded` (written live by `cadre review` in
+  `lib/cadre/engine/review.py`, with status and timing measured and prompt size
+  present on new rows) or `reconstructed`
   (rebuilt from artifacts after the fact). Reconstructed rows have **no timing
   or prompt size at all**: the per-slot scratch files were deleted when the
   panel finished, and fourteen panels ran before timing capture was fixed. Both
@@ -112,7 +113,7 @@ over `2cfcd0ba..25beedef`, covering five distinct reviewers, with `codex` and
 Every `dispatch` and `complete` event in `runs.jsonl` (panel and benchmark
 paths) carries `language`: the dominant language of the change, from an
 extension histogram over the files that changed between base and head in the
-checkout the reviewers saw (`detect_language` in `lib/common.sh`; docs, data
+checkout the reviewers saw (`detect_language` in `lib/cadre/core/git_ops.py`; docs, data
 and lock files are not counted). Deterministic — count desc, then name asc —
 so a tie always resolves the same way. EMPTY when nothing recognisable
 changed, never a guess. The panel manifest carries the same value on a
@@ -135,8 +136,9 @@ their own timers and records the difference, so the totals always reconcile:
 
     wall_secs = prerun_secs + seat_secs + unattributed_secs
 
-- **wall_secs** — measured on its own, from the start of `run-review.sh` to
-  just before the Receipts table. The table, the scratch cleanup and any
+- **wall_secs** — measured on its own, from the start of `cadre review`
+  (`lib/cadre/engine/review.py`) to just before the Receipts table. The table,
+  the scratch cleanup and any
   synthesis run after it and are **not timed**; the report says so.
 - **prerun_secs** — the `--prerun` command. `null` when there was none: it was
   never timed, which is different from taking zero seconds.

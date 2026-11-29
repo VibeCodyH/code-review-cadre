@@ -49,10 +49,9 @@ run_qwen() {
   # No working-directory flag exists, so cd. That disposable checkout is also
   # why the missing read-only mode is survivable: the worst it can edit is a
   # copy cadre is about to delete.
-  ( cd "$dir" && printf '%s' "$prompt" \
-      | QWEN_CODE_SUPPRESS_YOLO_WARNING=1 timeout -k 30 "$TIMEOUT" \
+  ( cd "$dir" && QWEN_CODE_SUPPRESS_YOLO_WARNING=1 timeout -k 30 "$TIMEOUT" \
         qwen "${m[@]}" --yolo --max-session-turns -1 \
-             --output-format json ) > "$out" 2> "$errf"
+             --output-format json < "$prompt_file" ) > "$out" 2> "$errf"
   rc=$?
   text=$(jq -r 'if type=="array" then ([.[] | select(.type=="result")] | last | .result // "") else "" end' "$out" 2>/dev/null)
   sub=$(jq -r 'if type=="array" then ([.[] | select(.type=="result")] | last | .subtype // "") else "" end' "$out" 2>/dev/null)
@@ -67,7 +66,8 @@ run_qwen() {
     head -c 1000 "$errf"
     head -c 1000 "$out"
     rm -f "$out" "$errf"
-    return 0
+    [ "$rc" -ne 0 ] && return "$rc"
+    return 1
   fi
 
   echo "$text"

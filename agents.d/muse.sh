@@ -17,7 +17,7 @@ NOTES
 }
 
 run_muse() {
-  local out pf m=() ro=()
+  local out rc=0 m=() ro=()
   m=(--model "${model:-muse-wonder-1.0}" --contributor-mode on)
   # Sandbox is ON by default; ro additionally drops write and web tools.
   # Shell reads stay allowed: the review prompt sanctions running targeted
@@ -28,17 +28,18 @@ run_muse() {
       --workspace "$dir" --disable-approval --prompt-file PROMPTFILE
     return 0
   fi
-  pf=$(mktemp); printf '%s' "$prompt" > "$pf"
   out=$(mktemp)
   ( cd "$dir" && timeout -k 30 "$TIMEOUT" muse exec "${m[@]}" "${ro[@]}" \
-      --workspace "$dir" --disable-approval --prompt-file "$pf" ) > "$out" 2>&1
-  rm -f "$pf"
+      --workspace "$dir" --disable-approval --prompt-file "$prompt_file" ) > "$out" 2>&1 || rc=$?
   # The help-dump-on-exit-0 trap: a run that "succeeded" into usage text is a
   # run that never happened.
   if head -5 "$out" | grep -qE '^(Usage: muse|muse exec \[)'; then
     echo "DID NOT RUN, CLI dumped help text (bad flag combo). Raw:"
     head -c 2000 "$out"
-  else
-    cat "$out"
+    rm -f "$out"
+    return 1
   fi
+  cat "$out"
+  rm -f "$out"
+  return "$rc"
 }

@@ -12,7 +12,7 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 export CADRE_ROOT="$ROOT" CADRE_HOME="$SANDBOX/state" CADRE_WORK="$SANDBOX/work"
 export CADRE_AGENTS_D="$SANDBOX/agents.d"
 mkdir -p "$HOME" "$CADRE_AGENTS_D" "$SANDBOX/bin"
-. "$ROOT/lib/common.sh"
+. "$ROOT/tests/lib/py-helpers.sh"
 PASS=0 FAIL=0
 check() { if eval "$2"; then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); echo "  FAIL $1"; fi; }
 
@@ -92,20 +92,34 @@ check "report calls it overlap"         "grep -q 'a negative figure means overla
 check "not double counting"             "! grep -q 'counted twice' '$CADRE_HOME/reviews/par/report.md' '$SANDBOX/par.err'"
 
 echo "== a clock that runs backwards is reported, not clamped =="
-# The first `date` run-review.sh makes is the panel's start. Skewing only that
-# one reads to the harness exactly like a second counted twice: the timers sum
-# past the wall clock with seats run one at a time.
-REAL_DATE=$(command -v date)
-mkdir -p "$SANDBOX/skew"
-cat > "$SANDBOX/skew/date" <<A
-#!/bin/sh
-if [ ! -e "$SANDBOX/skew/used" ]; then : > "$SANDBOX/skew/used"; echo \$(( \$($REAL_DATE +%s) + 1000 )); exit 0; fi
-exec $REAL_DATE "\$@"
-A
-chmod +x "$SANDBOX/skew/date"
+# Skew only the first time.time() call (the panel start) forward by +1000s so
+# the seat timers add up past the wall clock under --jobs 1.
 mkdir -p "$SANDBOX/out-skew"
-PATH="$SANDBOX/skew:$PATH" "$ROOT/lib/run-review.sh" "$REPO" HEAD~1 "$SANDBOX/out-skew" 1 quick \
-  > "$SANDBOX/skew.out" 2> "$SANDBOX/skew.err"
+PYTHONPATH="$ROOT/lib" python3 -B - "$REPO" "$SANDBOX/out-skew" <<'PY' > "$SANDBOX/skew.out" 2> "$SANDBOX/skew.err"
+import os, sys, time
+from pathlib import Path
+from unittest import mock
+from cadre.core.paths import CadreEnv
+from cadre.core.agent import inspect_adapters
+from cadre.engine.review import _run_panel
+
+repo, out_dir = Path(sys.argv[1]), Path(sys.argv[2])
+real_time = time.time
+calls = {"n": 0}
+def skewed_time():
+    calls["n"] += 1
+    return real_time() + 1000 if calls["n"] == 1 else real_time()
+
+cenv = CadreEnv.from_env(os.environ)
+info = inspect_adapters(cenv, ["quick"], env=os.environ)
+with mock.patch("cadre.engine.review.time.time", side_effect=skewed_time):
+    _run_panel(
+        cenv, repo=repo, base_rev="HEAD~1", since_rev="", out_dir=out_dir,
+        jobs=1, specs=["quick"], initial_skipped=[], rolls={},
+        roster_layer="direct", roster_path="", gate_notice="",
+        prerun_cmd="", rebut_enabled=False, adapter_info=info, env=os.environ,
+    )
+PY
 SK=$(record_rows "$SANDBOX/out-skew/runs.jsonl" panel wall_secs unattributed_secs)
 check "the skewed start was the panel's"  "[ \"\$(cut -f1 <<<'$SK')\" -lt 0 ]"
 check "negative residual is recorded"     "[ \"\$(cut -f2 <<<'$SK')\" -lt 0 ]"

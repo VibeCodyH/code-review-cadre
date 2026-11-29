@@ -25,12 +25,12 @@ grade that comes back looks fine.
 NOTES
 }
 
-# Every host this adapter could talk to, declared as env. NUM_CTX is tuning,
-# not a host, so it does not count as configuration.
+# Every host this adapter could talk to, declared as env. NUM_CTX and
+# NUM_PREDICT are tuning knobs, not hosts, so neither counts as configuration.
 _ollama_hosts() {
   local v
   for v in ${!CADRE_OLLAMA_@}; do
-    [ "$v" = CADRE_OLLAMA_NUM_CTX ] && continue
+    case "$v" in CADRE_OLLAMA_NUM_CTX|CADRE_OLLAMA_NUM_PREDICT) continue ;; esac
     [ -n "${!v}" ] && printf '%s\n' "$v"
   done
 }

@@ -375,8 +375,9 @@ Enforced in the harness, and you get an error rather than a footnote:
   relative path, with no environment variable involved at all. Scrubbing the
   environment did nothing about it. When you hide an identifier, check every
   other channel that still spells it out
-- `run-pass.sh` refuses when the output directory is inside the reviewed
-  checkout, **or contains it**. Otherwise reviewer #1's findings sit one `ls`
+- `cadre run` (`lib/cadre/benchmark/pass_runner.py`) refuses when the output
+  directory is inside the reviewed checkout, **or contains it**. Otherwise
+  reviewer #1's findings sit one `ls`
   away from the tree reviewer #2 reads, and you get cross-contamination that
   looks exactly like independent agreement
 - agents are launched with `CADRE_HOME` and the other `CADRE_*` variables

@@ -71,5 +71,5 @@ run_claude() {
     _run timeout -k 30 "$TIMEOUT" claude -p "${m[@]}" "${ro[@]}"
     return 0
   fi
-  ( cd "$dir" && printf '%s' "$prompt" | timeout -k 30 "$TIMEOUT" claude -p "${m[@]}" "${ro[@]}" 2>&1 )
+  ( cd "$dir" && timeout -k 30 "$TIMEOUT" claude -p "${m[@]}" "${ro[@]}" < "$prompt_file" 2>&1 )
 }

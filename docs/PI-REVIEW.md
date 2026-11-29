@@ -156,10 +156,7 @@ out-of-key findings separately.
 After installing the optional SDK dependency:
 
 ```sh
-node --test integrations/pi-review/review.test.mjs evals/review-v1/corpus.test.mjs evals/review-v1/compare.test.mjs
-bash tests/pi-review.sh
-bash tests/review-smoke.sh
-bash tests/engine-seam.sh
+bash test.sh
 ```
 
 The SDK tests include its real tool loop with a fake model stream. None of these

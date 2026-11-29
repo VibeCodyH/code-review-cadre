@@ -23,7 +23,7 @@ jobs:
       - name: Install test prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install -y git jq python3
+          sudo apt-get install -y git jq python3 bubblewrap
       - uses: actions/setup-node@v4
         with:
           node-version: 24

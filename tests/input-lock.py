@@ -153,9 +153,24 @@ class InputLockTest(unittest.TestCase):
         self.update()
         return sha
 
+    def _run_pass(self, *args, ok=True):
+        env = dict(self.env)
+        env["PYTHONPATH"] = str(self.root / "lib") + (":" + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
+        proc = subprocess.run(
+            ["python3", "-B", "-m", "cadre.benchmark.pass_runner", *args],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        if ok and proc.returncode != 0:
+            self.fail(f"pass_runner {args} failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
+        if not ok and proc.returncode == 0:
+            self.fail(f"pass_runner {args} unexpectedly succeeded:\n{proc.stdout}\n{proc.stderr}")
+        return proc
+
     def test_dispatch_receipt_matches_existing_content_hashes(self):
         sha = self.prepare_pass()
-        self.command("bash", str(self.root / "lib/run-pass.sh"), "p1", sha, "1", "testseat")
+        self._run_pass("p1", sha, "1", "testseat")
         events = [json.loads(line) for line in (self.base / "state/p1/runs.jsonl").read_text().splitlines()]
         completed = next(e for e in events if e["event"] == "complete")
         self.assertEqual(completed["adapter_sha"], completed["lock_adapter_sha"])
@@ -169,7 +184,7 @@ class InputLockTest(unittest.TestCase):
     def test_standalone_runner_refuses_drift_before_artifacts(self):
         sha = self.prepare_pass()
         (self.user / "late.sh").write_text("# newly loaded file\n")
-        self.command("bash", str(self.root / "lib/run-pass.sh"), "p1", sha, "1", "testseat", ok=False)
+        self._run_pass("p1", sha, "1", "testseat", ok=False)
         self.assertFalse((self.base / "state/p1").exists())
 
     def test_drift_between_runs_keeps_first_review_and_stops_second(self):
@@ -178,7 +193,7 @@ class InputLockTest(unittest.TestCase):
         adapter.write_text('run_testseat() { echo "Verdict: ship it"; printf "\\n# changed\\n" >> '
                            + "'" + str(adapter) + "'; }\n")
         self.update()
-        result = self.command("bash", str(self.root / "lib/run-pass.sh"), "p1", sha, "2", "testseat", ok=False)
+        result = self._run_pass("p1", sha, "2", "testseat", ok=False)
         self.assertIn("modified input: user:testseat.sh", result.stderr)
         reviews = list((self.base / "state/p1").glob("*.md"))
         self.assertEqual(len(reviews), 1)
@@ -190,7 +205,7 @@ class InputLockTest(unittest.TestCase):
         adapter = self.user / "testseat.sh"
         adapter.write_text(adapter.read_text() + "noprompt_testseat() { :; }\n")
         self.update()
-        self.command("bash", str(self.root / "lib/run-pass.sh"), "p1", sha, "1", "testseat")
+        self._run_pass("p1", sha, "1", "testseat")
         events = [json.loads(line) for line in (self.base / "state/p1/runs.jsonl").read_text().splitlines()]
         self.assertEqual(events[-1]["prompt_sha"], "")
         self.assertEqual(events[-1]["prompt_bytes"], 0)
@@ -202,12 +217,12 @@ class InputLockTest(unittest.TestCase):
         self.update()
         (self.user / ".unused.sh").write_text("# _testseat(\n")
         self.cadre("selfcheck")
-        self.command("bash", str(self.root / "lib/run-pass.sh"), "p1", sha, "1", "testseat")
+        self._run_pass("p1", sha, "1", "testseat")
         locales = self.command("locale", "-a").stdout.lower().splitlines()
         if "en_us.utf8" in locales:
             self.env["LC_ALL"] = "en_US.utf8"
             self.update()
-            self.command("bash", str(self.root / "lib/run-pass.sh"), "p2", sha, "1", "testseat")
+            self._run_pass("p2", sha, "1", "testseat")
 
     def test_direct_agentcall_does_not_export_private_lock_path(self):
         self.prepare_pass()

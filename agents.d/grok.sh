@@ -104,12 +104,11 @@ run_grok() {
       --output-format json --prompt-file PROMPTFILE
     return 0
   fi
-  pf=$(mktemp); printf '%s' "$prompt" > "$pf"
   out=$(mktemp)
+  local rc=0
   ( cd "$dir" && HOME="$sbh" timeout -k 30 "$TIMEOUT" grok --cwd "$dir" "${m[@]}" "${ro[@]}" "${sopt[@]}" \
       --always-approve --no-auto-update --no-alt-screen \
-      --output-format json --prompt-file "$pf" ) > "$out" 2>&1
-  rm -f "$pf"
+      --output-format json --prompt-file "$prompt_file" ) > "$out" 2>&1 || rc=$?
   stop=$(jq -r '.stopReason // "unknown"' "$out" 2>/dev/null)
   text=$(jq -r '.text // ""' "$out" 2>/dev/null)
   if [ -z "$text" ] && [ -n "$sid" ] && text=$(grok_recover "$sbh/.grok/sessions" "$sid"); then
@@ -125,6 +124,9 @@ run_grok() {
     # output. An empty string reads downstream as "reviewer found nothing".
     echo "DID NOT COMPLETE, no text returned (stopReason=$stop). Raw:"
     head -c 2000 "$out"
+    rm -f "$out"
+    [ "$rc" -ne 0 ] && return "$rc"
+    return 1
   else
     echo "$text"
     # Success is exactly "EndTurn" (measured). Case-insensitive: a false

@@ -37,8 +37,9 @@ check 'execution trees cleaned' '[ -z "$(ls -A "$CADRE_WORK")" ]'
 check 'both exit codes recorded' "cat '$CADRE_HOME'/verification/*/'$FIX'/result.tsv | grep -q $'verified\tfixed-green-reverted-red\t0\t1'"
 check 'fixed tests retained on reverted source' "cat '$CADRE_HOME'/verification/*/'$FIX'/source-revert.patch | grep -q 'value' && ! cat '$CADRE_HOME'/verification/*/'$FIX'/source-revert.patch | grep -q 'test/check'"
 
+. "$ROOT/tests/lib/py-helpers.sh"
 run_with() {
-  CADRE_TEST_CMD="$1" CADRE_VERIFY_PAIRS=1 "$ROOT/lib/mine-fixes.sh" "$S" 20 > "$TMP/table" 2> "$TMP/log"
+  CADRE_TEST_CMD="$1" CADRE_VERIFY_PAIRS=1 mine_fixes "$S" 20 > "$TMP/table" 2> "$TMP/log"
 }
 run_with 'true'
 check 'a test that passes both arms is unverified' "tail -1 '$TMP/table' | grep -q $'\tunverified$'"
@@ -69,8 +70,6 @@ OUT=$(CADRE_VERIFY_TIMEOUT=00 "$ROOT/bin/cadre" setup "$S" --verify 2>&1); RC=$?
 check 'zero-padded zero cannot disable timeout' '[ "$RC" -ne 0 ]'
 OUT=$("$ROOT/bin/cadre" setup "$S" --typo 2>&1); RC=$?
 check 'unknown setup flags fail' '[ "$RC" -ne 0 ]'
-. "$ROOT/lib/common.sh"
-. "$ROOT/lib/verify-pair.sh"
 export CADRE_TEST_CMD='bash test/check.sh'
 VERIFY_RECEIPTS="$TMP/receipts"
 mkdir -p "$VERIFY_RECEIPTS"

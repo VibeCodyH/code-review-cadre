@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "code-review-cadre"
+version = "0.1.0"
+description = "Multi-model code review benchmarking and live panel review harness (Python 3.10+ stdlib-only core + thin Bash adapters)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+cadre = "cadre.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "lib"}
+
+[tool.setuptools.packages.find]
+where = ["lib"]
+include = ["cadre*"]

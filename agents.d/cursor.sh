@@ -40,9 +40,8 @@ run_cursor() {
   # stderr kept OUT of the JSON: this is a parsed stream, and one stray line
   # ahead of the object makes jq return nothing, which the adapter would then
   # report as a dead reviewer. Same reason as agents.d/qwen.sh.
-  printf '%s' "$prompt" \
-    | timeout -k 30 "$TIMEOUT" agent -p --output-format json \
-        --force --workspace "$dir" "${m[@]}" "${md[@]}" > "$out" 2> "$errf"
+  timeout -k 30 "$TIMEOUT" agent -p --output-format json \
+      --force --workspace "$dir" "${m[@]}" "${md[@]}" < "$prompt_file" > "$out" 2> "$errf"
   rc=$?
   text=$(jq -r '.result // ""' "$out" 2>/dev/null)
   sub=$(jq -r '.subtype // ""' "$out" 2>/dev/null)
@@ -53,7 +52,8 @@ run_cursor() {
     head -c 1000 "$errf"
     head -c 1000 "$out"
     rm -f "$out" "$errf"
-    return 0
+    [ "$rc" -ne 0 ] && return "$rc"
+    return 1
   fi
 
   echo "$text"

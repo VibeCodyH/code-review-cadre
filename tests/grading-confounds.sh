@@ -9,8 +9,7 @@ trap 'rm -rf "$TMP"' EXIT
 export CADRE_ROOT="$ROOT" CADRE_HOME="$TMP/state" CADRE_WORK="$TMP/work"
 export CADRE_JUDGE=j1 HOME="$TMP/user" PATH=/usr/bin:/bin
 mkdir -p "$HOME" "$CADRE_HOME" "$TMP/repo"
-. "$ROOT/lib/common.sh"
-. "$ROOT/lib/grade.sh"
+. "$ROOT/tests/lib/py-helpers.sh"
 PASS=0 FAIL=0
 check() {
   if "$@"; then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$*"; fi
@@ -452,10 +451,10 @@ seam bin/agentcall 'cadre_cap() {'
 seam bin/agentcall "printf 'finish=%s"
 seam bin/agentcall "printf 'output_cap=%s"
 seam bin/agentcall "printf 'completion_tokens=%s"
-for f in lib/run-pass.sh lib/run-review.sh; do
-  seam "$f" 'finish_reason="$(meta_field'
-  seam "$f" '"completion_tokens#=$(meta_num'
-  seam "$f" '"output_cap#=$(meta_num'
+for f in lib/cadre/benchmark/pass_runner.py lib/cadre/engine/review.py; do
+  seam "$f" '"finish_reason": meta_field'
+  seam "$f" '"completion_tokens": meta_num'
+  seam "$f" '"output_cap": meta_num'
 done
 # The ollama adapter reads the RESPONSE, never the request: a cap echoed back
 # from what cadre asked for is not a measurement of what served.

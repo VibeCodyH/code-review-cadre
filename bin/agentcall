@@ -190,6 +190,7 @@ usage() {
 agentcall <agent> [-d DIR] [-m ro|rw] [-M MODEL] [PROMPT]
           --list                     agents + what each is good for
           --installed                just the names that are on your PATH
+          --inspect [spec ...]       JSON metadata for adapters (or named specs)
           --probe [agent ...]        auth/health check
           --alive <agent> [-M MODEL] is this model served? alive|dead|unknown|unprobed
           --print-command <agent> …  show the native invocation, run nothing
@@ -223,6 +224,81 @@ have_agent() { command -v "$(agent_bin "$1")" >/dev/null 2>&1; }
 installed_agents() {
   local a
   for a in $AGENTS; do have_agent "$a" && echo "$a"; done
+}
+
+_ac_json_esc() {
+  printf '%s' "${1:-}" | tr -d '\000-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
+}
+
+_ac_adapter_files() {
+  local a="$1" d f seen_d="" canon
+  for d in "$SHIPPED_D" "$USER_D"; do
+    [ -d "$d" ] || continue
+    canon=$(cd -- "$d" 2>/dev/null && pwd -P) || canon="$d"
+    [ "$canon" = "$seen_d" ] && continue
+    seen_d="$canon"
+    for f in "$d"/*.sh; do
+      [ -f "$f" ] || continue
+      if [ "$f" = "$d/$a.sh" ] || grep -qF "_$a(" "$f" 2>/dev/null; then
+        printf '%s\n' "$f"
+      fi
+    done
+  done
+  if [ "$a" = pireview ]; then
+    for f in cli.mjs review.mjs package.json package-lock.json; do
+      printf '%s\n' "$CADRE_ROOT/integrations/pi-review/$f"
+    done
+  fi
+}
+
+# Machine-readable adapter contract dump for lib/cadre/core/agent.py. One call
+# loads agents.d once and reports binary, installation, capability tags, and
+# source files without forcing callers to source or grep shell adapters.
+inspect_agents() {
+  local items=() sp a model bin inst promptless nomodel has_alive sep=""
+  local cannot_json files_json line f csep fsep exists seen=$'\n'
+  if [ $# -gt 0 ]; then
+    items=("$@")
+  else
+    for a in $AGENTS; do items+=("$a"); done
+  fi
+  printf '{"adapters":{'
+  for sp in "${items[@]}"; do
+    case "$seen" in *$'\n'"$sp"$'\n'*) continue ;; esac
+    seen="$seen$sp"$'\n'
+    a="${sp%%:*}"
+    model=""
+    [ "${sp#*:}" != "$sp" ] && model="${sp#*:}"
+    exists=false; inst=false; bin=""; promptless=false; nomodel=false; has_alive=false
+    cannot_json=""; files_json=""
+    if command -v "run_$a" >/dev/null 2>&1; then
+      exists=true
+      bin=$(agent_bin "$a")
+      [ -n "$bin" ] && command -v "$bin" >/dev/null 2>&1 && inst=true
+      command -v "noprompt_$a" >/dev/null 2>&1 && promptless=true
+      command -v "nomodel_$a" >/dev/null 2>&1 && nomodel=true
+      command -v "alive_$a" >/dev/null 2>&1 && has_alive=true
+      if command -v "cannot_$a" >/dev/null 2>&1; then
+        csep=""
+        while IFS= read -r line; do
+          [ -n "$line" ] || continue
+          cannot_json="$cannot_json$csep\"$(_ac_json_esc "$line")\""
+          csep=","
+        done < <(cannot_"$a" 2>/dev/null)
+      fi
+      fsep=""
+      while IFS= read -r f; do
+        [ -n "$f" ] || continue
+        files_json="$files_json$fsep\"$(_ac_json_esc "$f")\""
+        fsep=","
+      done < <(_ac_adapter_files "$a")
+    fi
+    printf '%s"%s":{"agent":"%s","exists":%s,"installed":%s,"binary":"%s","promptless":%s,"nomodel":%s,"has_alive_probe":%s,"cannot":[%s],"files":[%s]}' \
+      "$sep" "$(_ac_json_esc "$sp")" "$(_ac_json_esc "$a")" "$exists" "$inst" \
+      "$(_ac_json_esc "$bin")" "$promptless" "$nomodel" "$has_alive" "$cannot_json" "$files_json"
+    sep=","
+  done
+  printf '}}\n'
 }
 
 list_agents() {
@@ -292,15 +368,22 @@ alive_one() {
 }
 
 # run_agent <agent> <dir> <mode> <model> <prompt>
-# Adapters read $dir/$mode/$model/$prompt as locals of this function.
+# Adapters read $dir/$mode/$model/$prompt/$prompt_file as locals of this function.
+# $prompt_file holds $prompt on disk inside this call's private TMPDIR so stdin
+# adapters can redirect `< "$prompt_file"` without piping under pipefail (which
+# turns a fast-failing CLI into SIGPIPE rc=141).
 # shellcheck disable=SC2034
 run_agent() {
-  local a="$1" dir="$2" mode="$3" model="$4" prompt="$5"
+  local a="$1" dir="$2" mode="$3" model="$4" prompt="$5" prompt_file=""
   command -v "run_$a" >/dev/null 2>&1 || die "unknown agent '$a' (have:$AGENTS)"
   # An adapter that cannot pass a model must SAY so. Taking agent:model and
   # running the default files the result under a model that never ran.
   if [ -n "$model" ] && command -v "nomodel_$a" >/dev/null 2>&1; then
     die "$a takes no model, drop the ':$model' from the spec"
+  fi
+  if [ -z "$DRY" ]; then
+    prompt_file=$(mktemp "${TMPDIR:-/tmp}/prompt.XXXXXXXX") || die "cannot create prompt file"
+    printf '%s' "$prompt" > "$prompt_file"
   fi
   run_"$a"
 }
@@ -348,6 +431,7 @@ case "$1" in
   --list)  list_agents; exit 0 ;;
   # One name per line, nothing else: cadre builds roster suggestions from it.
   --installed) installed_agents; exit 0 ;;
+  --inspect) shift; inspect_agents "$@"; exit 0 ;;
   --new)   shift; scaffold_agent "${1:-}"; exit 0 ;;
   --print-command) DRY=1; shift ;;
   --probe) shift; for a in ${*:-$AGENTS}; do probe_one "$a"; done; exit 0 ;;

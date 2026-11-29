@@ -79,7 +79,7 @@ run_codex() {
     return 0
   fi
   last=$(mktemp); : > "$last"
-  printf '%s' "$prompt" | timeout -k 30 "$TIMEOUT" codex exec "${ro[@]}" "${m[@]}" --skip-git-repo-check -C "$dir" -o "$last" - >/dev/null 2>&1
+  timeout -k 30 "$TIMEOUT" codex exec "${ro[@]}" "${m[@]}" --skip-git-repo-check -C "$dir" -o "$last" - < "$prompt_file" >/dev/null 2>&1
   local rc=$?
   # ★ Measured here: the 900s default killed codex with -o still empty and the
   # adapter returned "". Downstream that reads as "found nothing", the worst

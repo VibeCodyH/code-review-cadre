@@ -7,8 +7,7 @@ trap 'rm -rf "$TMP"' EXIT
 export CADRE_ROOT="$ROOT" CADRE_HOME="$TMP/state" CADRE_WORK="$TMP/work"
 export CADRE_JUDGE=j1,j2 HOME="$TMP/user" PATH=/usr/bin:/bin
 mkdir -p "$HOME" "$CADRE_HOME" "$TMP/repo"
-. "$ROOT/lib/common.sh"
-. "$ROOT/lib/grade.sh"
+. "$ROOT/tests/lib/py-helpers.sh"
 PASS=0 FAIL=0
 check() {
   if "$@"; then PASS=$((PASS + 1)); else FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$*"; fi

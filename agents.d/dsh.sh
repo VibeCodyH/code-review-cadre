@@ -26,6 +26,10 @@ cannot_dsh() {
   echo role:synth
 }
 
+# Model is pinned by the headless profile, not argv; refuse dsh:<model> rather
+# than running the profile default and filing the result under another name.
+nomodel_dsh() { :; }
+
 bin_dsh() { echo dsh; }
 
 # Duplicated from pi.sh rather than sourced: adapters load standalone, and a
@@ -46,6 +50,7 @@ run_dsh() {
     _run timeout -k 30 "$TIMEOUT" dsh --profile headless "$task"
     return 0
   fi
+  argv_prompt_ok || return 0
   out=$(mktemp)
   ( cd "$dir" && OLLAMA_API_KEY="${OLLAMA_API_KEY:-ollama}" \
       timeout -k 30 "$TIMEOUT" dsh --profile headless "$task" 2>/dev/null ) > "$out"

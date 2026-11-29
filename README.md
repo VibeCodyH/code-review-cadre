@@ -220,9 +220,12 @@ cadre run codex 2                 # run it, grade it, get a slot
 cadre panel                       # compare everything graded, staff the team
 ```
 
-You need `git`, `jq`, `awk`, GNU coreutils, bash 4.4+, Python 3 for benchmark input
-locks, and at least two agent
-CLIs. One to review, one to judge. Neither has to be paid.
+You need Python 3.10+ (standard library only, no third-party Python packages),
+`git`, `jq`, GNU coreutils, Bash 4.4+, and at least two agent CLIs. One to
+review, one to judge. Neither has to be paid.
+
+You can run `./bin/cadre` directly from a checkout, or install the `cadre`
+entry point with `pip install -e .` via [`pyproject.toml`](pyproject.toml).
 
 `cadre run` checks adapters and prompt sources against the shipped
 `cadre.lock.json` before dispatch. Use `cadre selfcheck` to inspect drift and
@@ -752,15 +755,18 @@ which they would do anyway. No telemetry, no analytics, no version check, no
 crash reporter. Don't take our word for it:
 
 ```bash
-git grep -nE 'curl|wget|http' -- bin lib agents.d     # three hits, none a fetch
+git grep -nE 'curl|wget|http' -- bin lib agents.d
 ```
 
-Read the three. `bin/cadre` prints `https://opencode.ai` in a hint when opencode
-isn't installed, and carries `neon-http` inside a worked example of the triage
-file's format. `agents.d/kiro.sh` deletes kiro's own `Learn more at https://kiro.dev`
-banner from the CLI's output, which is the opposite of reaching for it. No
-fetcher is invoked anywhere, and this line is worth re-running rather than
-trusting: it is a claim about a moving tree, and it has been wrong before.
+Inspect every hit. `lib/cadre/ops.py` prints `https://opencode.ai` in a hint
+when opencode is not installed, and `lib/cadre/engine/ledger.py` mentions
+`neon-http` inside a worked example of the triage file's format.
+`agents.d/kiro.sh` deletes kiro's own `Learn more at https://kiro.dev` banner
+from the CLI's output. `agents.d/ollama.sh` uses `curl` only when you
+explicitly configure `CADRE_OLLAMA_URL` (or `CADRE_OLLAMA_<HOST>`) and dispatch
+the `ollama` adapter against that endpoint. No other fetcher is invoked
+anywhere, and this grep is worth re-running rather than trusting: it is a claim
+about a moving tree, and it has been wrong before.
 
 The other line that looks like an exception isn't either. `make-pass` runs `git clone`,
 but against `file://` on a path already on your disk, because a shallow local
@@ -935,25 +941,52 @@ Optional wrappers in [`plugin/`](plugin/): `/cadre-setup`, `/cadre-run`,
 `/cadre-slot`. The core is a standalone CLI on purpose. A benchmark for "which
 model should review my code" can't require one vendor's client.
 
+## Architecture
+
+Cadre is split into a Python 3.10+ standard-library-only core (`lib/cadre/`)
+and a thin Bash adapter boundary (`bin/agentcall` and `agents.d/*.sh`):
+
+- `bin/cadre`: thin launcher that executes `python3 -B -m cadre.cli` (or install
+  the `cadre` entry point via `pip install -e .` from [`pyproject.toml`](pyproject.toml)).
+- `lib/cadre/core/`: shared paths, specs, hashing, input locks, git/preflight
+  helpers, prompt rendering, output classification, JSONL/TSV records, and the
+  `agentcall` subprocess bridge (`agent.py`).
+- `lib/cadre/engine/`: live panel review (`review.py`, `review_report.py`,
+  `claim_lock.py`, `claims.py`, `synthesize.py`, `rebut.py`, `ledger.py`,
+  `settle.py`). Strictly isolated from grading and benchmark scoring; the
+  import seam is enforced by `tests/engine-seam.sh` and `tests/python/test_seam.py`.
+- `lib/cadre/benchmark/`: commit mining (`miner.py`), pass/key management
+  (`passes.py`, `keys.py`, `anchors.py`), pass execution (`pass_runner.py`),
+  grading and adjudication (`grade.py`, `grade_report.py`, `adjudicate.py`),
+  and panel/table aggregation (`panel.py`, `table_manifest.py`, `dataset.py`).
+- `bin/agentcall` + `agents.d/*.sh`: standalone Bash adapter dispatcher.
+  Python reads adapter metadata through `agentcall --inspect` and invokes
+  reviewers by passing prompts via a private temp file (`$prompt_file`).
+
 ## Testing
 
-On Linux, the suite needs Bash, Git, `jq`, Python 3, and standard GNU utilities.
-Run it from the repository root:
+On Linux, the suite needs Python 3.10+, Bash, Git, `jq`, and standard GNU
+utilities. Run it from the repository root:
 
 ```bash
 bash test.sh
 ```
 
-The runner discovers `tests/*.sh` (`CADRE_TEST_DIR` overrides the directory) and runs them serially, each with a fresh
-temporary home, `/usr/bin:/bin` on `PATH`, the `C.UTF-8` locale, and zero retry
-delay unless a test overrides it. It reports each script's result and counts
-scripts discovered, run, passed, and failed. These are script counts, not
-individual assertions. Any failure, empty discovery, or incomplete execution
-exits nonzero; failed scripts' output is printed in full. GitHub Actions runs
-the same command on pushes and pull requests. Before running a test the runner
-lints its exit contract: the script must enable `set -e` in its first 15 lines
-or end on `[ "$FAIL" -eq 0 ]`; a script that satisfies neither is reported
-`FAIL ... (no exit contract: ...)` without being executed.
+The runner discovers `tests/*.sh` (`CADRE_TEST_DIR` overrides the directory) and
+runs them in parallel (`CADRE_TEST_JOBS`, default CPU count capped at 8), each
+with a fresh temporary home, `/usr/bin:/bin` on `PATH`, the `C.UTF-8` locale,
+and zero retry delay unless a test overrides it. That includes the Python core
+unit suites (`tests/python-core.sh`), input-lock checks (`tests/input-lock.sh`),
+the engine seam checks (`tests/engine-seam.sh`), the Node/JS adapter checks
+(`tests/node-suites.sh`), and the end-to-end smoke suites. It reports each
+script's result and counts scripts discovered, run, passed, and failed. These
+are script counts, not individual assertions. Any failure, empty discovery, or
+incomplete execution exits nonzero; failed scripts' output is printed in full.
+GitHub Actions runs the same command on pushes and pull requests. Before
+running a test the runner lints its exit contract: the script must enable
+`set -e` in its first 15 lines or end on `[ "$FAIL" -eq 0 ]`; a script that
+satisfies neither is reported `FAIL ... (no exit contract: ...)` without being
+executed.
 
 A harness change that claims to leave results alone has to pass
 [`tests/byte-identity.sh`](tests/byte-identity.sh): it replays a fixed

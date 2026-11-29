@@ -1,17 +1,18 @@
-# lib/engine — the review engine
+# lib/cadre/engine: the review engine
 
 Everything here answers one question: **what did this panel say about this tree?**
 
-It ends at `findings.json`. The other half of cadre — `grade`, the judges,
-`aggregate`, the pass runner — answers a different question, *how good was each
-reviewer*, and it is a **consumer of `findings.json`** and nothing else. That is
-the seam, and `tests/engine-seam.sh` is what holds it.
+It ends at `findings.json`. The other half of cadre (`lib/cadre/benchmark/`:
+`grade`, the judges, `panel`, the pass runner) answers a different question,
+*how good was each reviewer*, and it is a **consumer of `findings.json`** and
+nothing else. That is the seam, enforced by `tests/engine-seam.sh` and the AST
+import gate in `tests/python/test_seam.py`.
 
 ## The two layers, and which one gets graded
 
 ```
 claims[]     verbatim. What each reviewer actually asserted, pulled out of that
-             reviewer's own file by grep. No model in the path.
+             reviewer's own file deterministically from disk. No model in the path.
              >>> this is the layer the benchmark grades <<<
 
 findings[]   the merged, human-facing view: what the synthesizer said after
@@ -67,11 +68,12 @@ parsing `synthesis.md` would mark a reviewer as having missed a bug it reported.
   `absent` and `skipped` are deliberately not merged. Collapsing them turns a
   config decision into a reviewer failure, and dropping either makes the panel
   read cleaner than it was.
-- The extraction grep runs with `-a`. One NUL byte in a review otherwise makes
-  grep call the file binary and suppress every line **on stderr**, which silently
-  empties that reviewer's claims — a reviewer that reported a blocking bug
-  reading as one that found nothing.
-- It is written **whenever a review directory survives** — including every path
+- Claims extraction (`extract_severity_lines` in `lib/cadre/core/classify.py`,
+  called by `lib/cadre/engine/claims.py`) reads raw bytes and decodes UTF-8
+  with replacement (`errors="replace"`). One NUL byte or invalid byte in a
+  review never makes the extractor treat the file as binary or silently empty
+  that reviewer's claims.
+- It is written **whenever a review directory survives**, including every path
   where no merge happened: preflight skip, a rate-limited merge, one usable
   review, `--synth none`, and a panel down to a single truncated review. The one
   case with no file is a run where *every* reviewer failed, which leaves an empty
@@ -80,7 +82,15 @@ parsing `synthesis.md` would mark a reviewer as having missed a bug it reported.
 
 ## Files
 
+The engine implementation lives under `lib/cadre/engine/`:
+
 | file | what it owns |
 | --- | --- |
-| `synthesize.sh` | the merge (`cmd_synthesize`), the claims projection, `findings.json` |
-| `settle.sh` | the human-written ledger, and splitting a review into NEW vs settled |
+| `review.py` | live panel dispatch, diff/full snapshot building, roster gates, repeats, preflight |
+| `review_report.py` | panel report markdown, receipts formatting, manifest writing |
+| `claim_lock.py` | live-review directory claim locks |
+| `claims.py` | deterministic `claims[]` extraction and `findings.json` assembly |
+| `synthesize.py` | the merge (`cmd_synthesize`), agreement tags, `synthesis.md`, `findings[]` |
+| `rebut.py` | `cadre rebut` follow-up debate rounds |
+| `ledger.py` | the human-written triage ledger (`triage.md`) |
+| `settle.py` | splitting a review into NEW vs settled against the ledger |

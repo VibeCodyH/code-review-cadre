@@ -3,7 +3,7 @@
 A harness change that claims to be behavior-neutral (a prompt refactor, a
 dispatch rework, a renderer split) has to leave every artifact of a fixed
 fixture byte-identical. `tests/byte-identity.sh` makes that a gate rather than
-a hope. It needs what the rest of the suite needs (Bash, Git, `jq`, Python 3)
+a hope. It needs what the rest of the suite needs (Python 3.10+, Bash, Git, `jq`)
 and runs in about ten seconds.
 
 ```sh
@@ -59,8 +59,8 @@ byte for byte:
   contributor's exported settings cannot leak into the goldens.
 - `GIT_AUTHOR_*` and `GIT_COMMITTER_*` names, emails and dates, and no global
   or system git config. Every fixture commit, and every synthetic commit
-  `run-review.sh` builds from them, gets the same sha on every machine, and so
-  does every prompt that names one.
+  `cadre review` (`lib/cadre/engine/review.py`) builds from them, gets the same
+  sha on every machine, and so does every prompt that names one.
 - Stub adapters whose bytes never contain the sandbox path. An adapter's bytes
   are hashed onto the run record (`adapter_sha`), so a baked path would move
   that hash on every run. The capturing stubs find their output directory from
