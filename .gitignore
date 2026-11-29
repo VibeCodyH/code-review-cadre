@@ -11,3 +11,4 @@
 !/tests/fixtures/byte-identity/**
 /integrations/pi-review/node_modules/
 __pycache__/
+*.egg-info/

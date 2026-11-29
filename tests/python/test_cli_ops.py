@@ -233,6 +233,44 @@ class TestOpsCommands(unittest.TestCase):
         self.assertIn("opencode:cerebras/qwen3", proc.stdout)
         self.assertIn("role:reviewer", proc.stdout)
 
+    def test_help_and_helper_commands_work_via_python_entrypoint(self) -> None:
+        from cadre.cli import main as cli_main
+
+        for argv in ([], ["-h"], ["--help"]):
+            rc, out, err = _capture(cli_main, argv)
+            self.assertEqual(rc, 0, err)
+            self.assertIn("Code Review Cadre:", out)
+            self.assertIn("cadre contract-snapshot", out)
+            self.assertIn("cadre export-evidence", out)
+
+        rc, out, err = _capture(cli_main, ["no-such-cmd"])
+        self.assertEqual(rc, 2)
+        self.assertIn("unknown command 'no-such-cmd'", err)
+        self.assertIn("Code Review Cadre:", out)
+
+        # Both standalone helper scripts route through cadre.cli without needing
+        # HOME / CADRE_HOME / CADRE_WORK state paths.
+        stateless_env = {"PATH": "/usr/bin:/bin", "PYTHONPATH": str(ROOT / "lib")}
+        for cmd in ("contract-snapshot", "export-evidence"):
+            proc = subprocess.run(
+                [sys.executable, "-B", "-m", "cadre.cli", cmd, "--help"],
+                env=stateless_env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("usage:", proc.stdout.lower())
+
+        # Missing helper script (e.g. non-editable install without CADRE_ROOT)
+        # fails with a clear UsageError instead of a raw python3 file error.
+        empty_root = self.tmp / "empty-root"
+        empty_root.mkdir()
+        with self.assertRaises(UsageError) as ctx:
+            dispatch_cli(["contract-snapshot", "--help"], env={"CADRE_ROOT": str(empty_root)})
+        self.assertIn("helper script not found", str(ctx.exception))
+        self.assertIn("CADRE_ROOT", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
