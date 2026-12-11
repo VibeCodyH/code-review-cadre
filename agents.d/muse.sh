@@ -13,12 +13,17 @@ passes --contributor-mode on (Muse Code 1.4.6+), which Meta bills as the
 muse-wonder-1.0-contributor). Contributor tier trains on inputs; do not seat it on a private corpus without
 the repo owner's say-so. 60 RPM. Untrusted workspaces skip AGENTS.md rules
 (warns, continues), which is correct for a review checkout.
+★ CADRE_MUSE_CONTRIBUTOR=off drops --contributor-mode (standard tier, no
+training on inputs). Needed for muse-ember-1.1: on the contributor tier it
+answers "does not exist or you lack access", on the standard tier it answers
+(probed 2026-12-11, Muse Code 1.4.25). Unset = on, as before.
 NOTES
 }
 
 run_muse() {
   local out rc=0 m=() ro=()
-  m=(--model "${model:-muse-wonder-1.0}" --contributor-mode on)
+  m=(--model "${model:-muse-wonder-1.0}")
+  [ "${CADRE_MUSE_CONTRIBUTOR:-on}" = off ] || m+=(--contributor-mode on)
   # Sandbox is ON by default; ro additionally drops write and web tools.
   # Shell reads stay allowed: the review prompt sanctions running targeted
   # tests, same line grok's adapter draws.
