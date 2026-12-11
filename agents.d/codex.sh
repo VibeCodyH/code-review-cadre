@@ -16,6 +16,11 @@ That is parity with claude's --strict-mcp-config; without it the benchmark
 compares one model without your MCP servers against another with them. If your
 model normally comes from config.toml, name it with -M or the run uses codex's
 default. Auth is unaffected, it still reads CODEX_HOME.
+★ Effort lives in that same ignored config.toml, so a seat ran codex's default
+effort whatever the box was set to. CADRE_CODEX_EFFORT=<none|low|medium|high|
+xhigh> passes -c model_reasoning_effort=<level>, which --ignore-user-config does
+not drop (verified 2026-12-11 on gpt-6.3-astra: codex printed
+"reasoning effort: xhigh"). Unset = codex's default, as before.
 ★ Slow on whole-repo briefs. Measured: killed at the default 900s with the -o
 file still empty, which the adapter used to return as an empty review. It now
 reports the timeout. Raise CADRE_TIMEOUT for anything bigger than a diff.
@@ -74,6 +79,7 @@ run_codex() {
   # Dropping $model runs the default and files it under the requested one. A
   # benchmark that mislabels what it measured is worse than one that refuses.
   [ -n "$model" ] && m=(-m "$model")
+  [ -n "${CADRE_CODEX_EFFORT:-}" ] && m+=(-c "model_reasoning_effort=$CADRE_CODEX_EFFORT")
   if [ -n "$DRY" ]; then
     _run timeout -k 30 "$TIMEOUT" codex exec "${ro[@]}" "${m[@]}" --skip-git-repo-check -C "$dir" -o OUTFILE -
     return 0

@@ -13,7 +13,7 @@
       "computedHash": "9d9408fc24d8f914bddf23d00e3fc4aab3a72dec830a0f6c9da4d9ba3c4169c4"
     },
     "root:agents.d/codex.sh": {
-      "computedHash": "89bcc69f65325ea62f703379f51278af8b94ec9565e801c05fc93a5e3692da57"
+      "computedHash": "9ba63baf9c33ab394a8e0a40635880d631495e8ae3a49cd3ae019ef161fe57b9"
     },
     "root:agents.d/copilot.sh": {
       "computedHash": "5683bf5c9fa2fa8c548b78c65f251795dbecfaa67a3df4d0ab7e9081b89a4bb4"
@@ -40,7 +40,7 @@
       "computedHash": "4a7468dc458ae2d6e7f77cbccb07459294649f6ac709b9f81aadd6f3c5ba1621"
     },
     "root:agents.d/muse.sh": {
-      "computedHash": "af02363a9cacb4f0f426ef51ce32b65c442379afa814fa542349cec7d1c5097f"
+      "computedHash": "928f3692aad6f9a674d5a40d3d677eaa226c954ffc547a5dde12c6cf2eea802d"
     },
     "root:agents.d/ollama.sh": {
       "computedHash": "4ef12366349fbb5010fc948ef3017e24dbfb5d2553a3c4aaf538e10cdd31d34b"
