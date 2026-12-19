@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-24.04
+    # Instabox (free 4-core) for pushes and same-repo PRs; fork PRs stay on GitHub-hosted
+    # so outside code never runs on our Instabox account.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'instabox-medium' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v6
         # npm ci below runs dependency lifecycle scripts; don't leave the token
